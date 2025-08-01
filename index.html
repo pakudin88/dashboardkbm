@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Twibbon SPANSIX | SMPN 6 Pasuruan</title>
+    <link rel="icon" href="https://i.imghippo.com/files/TgXx9582Ofc.png" type="image/x-icon">
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 10px;
+            min-height: 100vh;
+            margin: 0;
+            color: #333;
+        }
+        .dashboard-container {
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 900px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .header {
+            background-color: #007bff;
+            color: white;
+            padding: 15px 25px;
+            display: flex;
+            align-items: center;
+            border-bottom: 4px solid #0056b3;
+        }
+        .header img { height: 50px; margin-right: 20px; }
+        .header-text h1 { margin: 0; font-size: 1.5rem; }
+        .header-text p { margin: 0; font-size: 1rem; opacity: 0.9; }
+        .main-content {
+            display: flex;
+            flex-wrap: wrap;
+            padding: 25px;
+            gap: 25px;
+        }
+        .editor-panel, .preview-panel { flex: 1; min-width: 300px; }
+        .preview-panel { flex: 1.5; }
+        h2 {
+            margin-top: 0;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+        .input-group { margin-bottom: 15px; }
+        .input-group label { display: block; margin-bottom: 8px; font-weight: 600; color: #555; }
+        .input-group input, .input-group .range-slider {
+            width: calc(100% - 22px);
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+        .input-group input[type="file"] { padding: 5px; }
+        .input-group input[type="range"] { padding: 0; }
+        .upload-buttons { display: flex; gap: 10px; align-items: center; }
+        .tools-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background-color 0.3s, transform 0.2s;
+        }
+        .btn:disabled { background-color: #ccc; cursor: not-allowed; }
+        .btn-primary { background-color: #007bff; color: white; }
+        .btn-primary:hover:not(:disabled) { background-color: #0056b3; transform: translateY(-2px); }
+        .btn-secondary { background-color: #6c757d; color: white; }
+        .btn-secondary:hover:not(:disabled) { background-color: #5a6268; transform: translateY(-2px); }
+        #preview-canvas {
+            border: 1px dashed #ccc;
+            background-color: #f9f9f9;
+            width: 100%;
+            max-width: 350px;
+            aspect-ratio: 11 / 17;
+            cursor: grab;
+        }
+        #preview-canvas:active { cursor: grabbing; }
+        #statusMessage {
+            margin-top: 15px;
+            font-weight: bold;
+            text-align: center;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0; top: 0;
+            width: 100%; height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.6);
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: #fefefe;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            max-width: 90%;
+        }
+        #cameraFeed, #photoCanvas {
+            width: 100%;
+            max-width: 500px;
+            border-radius: 6px;
+            background: #000;
+        }
+        #cameraFeed { transform: scaleX(-1); }
+        .modal-controls {
+            margin-top: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+        }
+        @media (max-width: 768px) {
+            .main-content { flex-direction: column; }
+            .header { flex-direction: column; text-align: center; padding: 15px; }
+            .header img { margin-bottom: 10px; margin-right: 0; }
+            .header-text h1 { font-size: 1.2rem; }
+            .header-text p { font-size: 0.9rem; }
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+    <div class="dashboard-container">
+        <header class="header">
+            <img src="https://i.imghippo.com/files/TgXx9582Ofc.png" alt="Logo Sekolah">
+            <div class="header-text">
+                <h1>ID CARD MPLS 2025</h1>
+                <p>UPT SMP NEGERI 6 PASURUAN</p>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div class="editor-panel">
+                <h2>Lengkapi Data</h2>
+                <div class="input-group">
+                    <label for="studentName">Nama Murid (Hanya Huruf Kapital)</label>
+                    <input type="text" id="studentName" placeholder="Masukkan nama lengkap..." oninput="this.value = this.value.toUpperCase()" style="text-transform: uppercase;">
+                </div>
+                <div class="input-group">
+                    <label for="nisn">NISN (Wajib 10 Digit Angka)</label>
+                    <input type="text" id="nisn" placeholder="Masukkan 10 digit NISN..." maxlength="10" pattern="\d{10}" inputmode="numeric">
+                </div>
+                <div class="input-group">
+                    <label>Foto Anda (Wajib)</label>
+                    <div class="upload-buttons">
+                        <input type="file" id="photoUpload" accept="image/*" style="display:none;">
+                        <label for="photoUpload" class="btn btn-secondary" style="color: white;">Unggah File</label>
+                        <button id="openCameraBtn" class="btn btn-secondary">Buka Kamera</button>
+                    </div>
+                </div>
+
+                <div class="tools-section">
+                    <h2>Alat Pengeditan Foto</h2>
+                    <div class="input-group">
+                        <label for="zoom">Perbesar/Perkecil</label>
+                        <input type="range" id="zoom" min="0.2" max="3" value="1" step="0.05">
+                    </div>
+                    <div class="input-group">
+                        <label for="rotate">Putar</label>
+                        <input type="range" id="rotate" min="-180" max="180" value="0" step="1">
+                    </div>
+                     <button id="resetBtn" class="btn btn-secondary">Reset Posisi</button>
+                </div>
+
+                <hr style="margin: 25px 0;">
+
+                <button id="saveBtn" class="btn btn-primary">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                      <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                      <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
+                    </svg>
+                    Simpan & Unduh
+                </button>
+                <p id="statusMessage"></p>
+            </div>
+
+            <div class="preview-panel">
+                <h2>Pratinjau</h2>
+                <canvas id="preview-canvas" width="550" height="850"></canvas>
+                <small style="margin-top: 10px; color: #666;">Geser gambar di dalam kotak pratinjau.</small>
+            </div>
+        </main>
+    </div>
+
+    <!-- Camera Modal -->
+    <div id="cameraModal" class="modal">
+        <div class="modal-content">
+            <video id="cameraFeed" autoplay playsinline></video>
+            <canvas id="photoCanvas" style="display:none;"></canvas>
+            <div class="modal-controls">
+                <button id="takePictureBtn" class="btn btn-primary">Ambil Foto</button>
+                <button id="retakeBtn" class="btn btn-secondary" style="display:none;">Ulangi</button>
+                <button id="usePictureBtn" class="btn btn-primary" style="display:none;">Gunakan Foto</button>
+                <button id="closeCameraBtn" class="btn btn-secondary">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+    // Main elements
+    const studentNameInput = document.getElementById('studentName');
+    const nisnInput = document.getElementById('nisn');
+    const photoUpload = document.getElementById('photoUpload');
+    const saveBtn = document.getElementById('saveBtn');
+    const statusMessage = document.getElementById('statusMessage');
+    const canvas = document.getElementById('preview-canvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Tools
+    const zoomSlider = document.getElementById('zoom');
+    const rotateSlider = document.getElementById('rotate');
+    const resetBtn = document.getElementById('resetBtn');
+
+    // Camera elements
+    const cameraModal = document.getElementById('cameraModal');
+    const openCameraBtn = document.getElementById('openCameraBtn');
+    const closeCameraBtn = document.getElementById('closeCameraBtn');
+    const cameraFeed = document.getElementById('cameraFeed');
+    const photoCanvas = document.getElementById('photoCanvas');
+    const takePictureBtn = document.getElementById('takePictureBtn');
+    const retakeBtn = document.getElementById('retakeBtn');
+    const usePictureBtn = document.getElementById('usePictureBtn');
+    let currentStream;
+
+    const frameImage = new Image();
+    frameImage.src = 'https://images.weserv.nl/?url=' + 'i.imghippo.com/files/Git2087ds.png';
+    frameImage.crossOrigin = "Anonymous";
+
+    const mplsLogo = new Image();
+    mplsLogo.src = 'https://images.weserv.nl/?url=' + 'cerdasberkarakter.kemendikdasmen.go.id/wp-content/uploads/2025/07/logo-MPLS-300x156.png';
+    mplsLogo.crossOrigin = "Anonymous";
+
+    let userPhoto = null;
+    let qrCodeImage = null;
+
+    let scale = 1, rotation = 0, offsetX = 0, offsetY = 0;
+    let isDragging = false, lastX = 0, lastY = 0;
+
+    function wrapText(context, text, x, y, maxWidth, lineHeight) {
+        const words = text.split(' ');
+        let line = '';
+        for (let n = 0; n < words.length; n++) {
+            let testLine = line + words[n] + ' ';
+            let metrics = context.measureText(testLine);
+            let testWidth = metrics.width;
+            if (testWidth > maxWidth && n > 0) {
+                context.fillText(line, x, y);
+                line = words[n] + ' ';
+                y += lineHeight;
+            } else {
+                line = testLine;
+            }
+        }
+        context.fillText(line, x, y);
+    }
+
+    function drawCanvas() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        if (userPhoto) {
+            ctx.save();
+            ctx.translate(canvas.width / 2 + offsetX, canvas.height / 2 + offsetY);
+            ctx.rotate(rotation * Math.PI / 180);
+            ctx.scale(scale, scale);
+            ctx.drawImage(userPhoto, -userPhoto.width / 2, -userPhoto.height / 2, userPhoto.width, userPhoto.height);
+            ctx.restore();
+        }
+
+        if (frameImage.complete) {
+            ctx.drawImage(frameImage, 0, 0, canvas.width, canvas.height);
+        }
+
+        if (mplsLogo.complete) {
+            const logoMargin = 25, logoWidth = 100;
+            const logoHeight = logoWidth * (mplsLogo.height / mplsLogo.width);
+            const logoX = canvas.width - logoWidth - logoMargin;
+            const logoY = logoMargin;
+            ctx.drawImage(mplsLogo, logoX, logoY, logoWidth, logoHeight);
+        }
+
+        const cmToPx = canvas.width / 11;
+        const studentName = studentNameInput.value || '[Nama Murid]';
+        const qrSize = 3.6 * cmToPx;
+        const margin = 1 * cmToPx;
+        const qrX = canvas.width - qrSize - margin;
+        const qrY = canvas.height - qrSize - (margin * 1.5);
+        
+        if (qrCodeImage) {
+            // --- PERUBAHAN: Menambahkan tepi putih pada QR Code ---
+            const qrPadding = 8; // Lebar tepi putih dalam pixel
+
+            // 1. Gambar kotak putih sebagai latar belakang/tepi
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(qrX, qrY, qrSize, qrSize);
+
+            // 2. Gambar QR code di atasnya, dengan posisi dan ukuran yang disesuaikan
+            ctx.drawImage(
+                qrCodeImage,
+                qrX + qrPadding, // Posisi X + padding
+                qrY + qrPadding, // Posisi Y + padding
+                qrSize - (qrPadding * 2), // Lebar dikurangi 2x padding
+                qrSize - (qrPadding * 2)  // Tinggi dikurangi 2x padding
+            );
+        }
+
+        const nameMargin = 30, nameY = qrY, lineHeight = 38;
+        const nameRightBoundary = qrX - 20;
+        const maxWidth = nameRightBoundary - nameMargin;
+        ctx.font = 'bold 32px Arial';
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'top';
+        wrapText(ctx, studentName.toUpperCase(), nameRightBoundary, nameY, maxWidth, lineHeight);
+    }
+
+    function generateQrCode(text) {
+        try {
+            const tempDiv = document.createElement('div');
+            new QRCode(tempDiv, {
+                text: text || 'NISN',
+                width: 256,
+                height: 256,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+            const qrCanvas = tempDiv.querySelector('canvas');
+            if (qrCanvas) {
+                const qrImg = new Image();
+                qrImg.src = qrCanvas.toDataURL('image/png');
+                qrImg.onload = () => {
+                    qrCodeImage = qrImg;
+                    drawCanvas();
+                };
+            } else {
+                throw new Error("Kanvas untuk QR Code tidak dapat dibuat.");
+            }
+        } catch(e) {
+            console.error("Gagal membuat QR Code:", e);
+            qrCodeImage = null;
+            drawCanvas();
+        }
+    }
+    
+    function resetTransformations() {
+        scale = 1; rotation = 0; offsetX = 0; offsetY = 0;
+        zoomSlider.value = 1; rotateSlider.value = 0;
+        drawCanvas();
+    }
+
+    function setUserPhoto(imgSrc) {
+        const img = new Image();
+        img.onload = () => {
+            userPhoto = img;
+            resetTransformations();
+        };
+        img.src = imgSrc;
+    }
+
+    async function startCamera() {
+        try {
+            if (currentStream) currentStream.getTracks().forEach(track => track.stop());
+            currentStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            cameraFeed.srcObject = currentStream;
+            cameraModal.style.display = 'flex';
+            cameraFeed.style.display = 'block';
+            photoCanvas.style.display = 'none';
+            retakeBtn.style.display = 'none';
+            usePictureBtn.style.display = 'none';
+            takePictureBtn.style.display = 'inline-flex';
+        } catch (err) {
+            alert("Tidak bisa mengakses kamera. Pastikan Anda memberikan izin.");
+            console.error("Error accessing camera: ", err);
+        }
+    }
+
+    function stopCamera() {
+        if (currentStream) currentStream.getTracks().forEach(track => track.stop());
+        cameraModal.style.display = 'none';
+    }
+
+    openCameraBtn.addEventListener('click', startCamera);
+    closeCameraBtn.addEventListener('click', stopCamera);
+
+    takePictureBtn.addEventListener('click', () => {
+        const pCtx = photoCanvas.getContext('2d');
+        photoCanvas.width = cameraFeed.videoWidth;
+        photoCanvas.height = cameraFeed.videoHeight;
+        pCtx.translate(photoCanvas.width, 0);
+        pCtx.scale(-1, 1);
+        pCtx.drawImage(cameraFeed, 0, 0, photoCanvas.width, photoCanvas.height);
+        currentStream.getTracks().forEach(track => track.stop());
+        cameraFeed.style.display = 'none';
+        photoCanvas.style.display = 'block';
+        takePictureBtn.style.display = 'none';
+        retakeBtn.style.display = 'inline-flex';
+        usePictureBtn.style.display = 'inline-flex';
+    });
+
+    retakeBtn.addEventListener('click', startCamera);
+
+    usePictureBtn.addEventListener('click', () => {
+        const imgSrc = photoCanvas.toDataURL('image/png');
+        setUserPhoto(imgSrc);
+        stopCamera();
+    });
+
+    frameImage.onload = drawCanvas;
+    mplsLogo.onload = drawCanvas;
+    studentNameInput.addEventListener('input', drawCanvas);
+    nisnInput.addEventListener('input', (e) => {
+        e.target.value = e.target.value.replace(/[^0-9]/g, '');
+        generateQrCode(e.target.value.trim());
+    });
+
+    photoUpload.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (event) => setUserPhoto(event.target.result);
+            reader.readAsDataURL(file);
+        }
+    });
+    
+    zoomSlider.addEventListener('input', (e) => { scale = parseFloat(e.target.value); drawCanvas(); });
+    rotateSlider.addEventListener('input', (e) => { rotation = parseInt(e.target.value); drawCanvas(); });
+    resetBtn.addEventListener('click', resetTransformations);
+
+    canvas.addEventListener('mousedown', (e) => {
+        if (!userPhoto) return;
+        isDragging = true; lastX = e.offsetX; lastY = e.offsetY;
+    });
+    canvas.addEventListener('mousemove', (e) => {
+        if (isDragging) {
+            const dx = e.offsetX - lastX; const dy = e.offsetY - lastY;
+            offsetX += dx; offsetY += dy;
+            lastX = e.offsetX; lastY = e.offsetY;
+            drawCanvas();
+        }
+    });
+    canvas.addEventListener('mouseup', () => isDragging = false);
+    canvas.addEventListener('mouseleave', () => isDragging = false);
+
+    saveBtn.addEventListener('click', () => {
+        const studentName = studentNameInput.value.trim();
+        const nisn = nisnInput.value.trim();
+        const nisnPattern = /^\d{10}$/;
+        if (!studentName || !nisn) { alert('Nama Murid dan NISN wajib diisi.'); return; }
+        if (!nisnPattern.test(nisn)) { alert('NISN harus terdiri dari 10 digit angka.'); return; }
+        if (!userPhoto) { alert('Silakan unggah foto atau ambil dari kamera.'); return; }
+        saveBtn.disabled = true;
+        statusMessage.textContent = 'Menyimpan data, mohon tunggu...';
+        statusMessage.style.color = 'blue';
+        const imageData = canvas.toDataURL('image/png');
+        const dataToSave = { studentName, nisn, imageData };
+        google.script.run.withSuccessHandler(onSaveSuccess).withFailureHandler(onSaveFailure).saveData(dataToSave);
+    });
+
+    function onSaveSuccess(fileUrl) {
+        statusMessage.textContent = 'Data berhasil disimpan! Mengunduh gambar...';
+        statusMessage.style.color = 'green';
+        const studentName = studentNameInput.value.trim();
+        const fileName = `MPLS2025SPANSIX-${studentName.replace(/\s+/g, '_')}.png`;
+        const link = document.createElement('a');
+        link.download = fileName;
+        link.href = canvas.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => {
+            statusMessage.textContent = 'Gambar telah diunduh. Jendela akan ditutup.';
+            setTimeout(() => { google.script.host.close(); }, 2000);
+        }, 1000);
+    }
+
+    function onSaveFailure(error) {
+        statusMessage.textContent = 'Error: ' + error.message;
+        statusMessage.style.color = 'red';
+        saveBtn.disabled = false;
+    }
+
+    window.onload = () => {
+         generateQrCode("NISN");
+         drawCanvas();
+    };
+</script>
+</body>
+</html>
